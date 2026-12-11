@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {matchLocal,setupDesktop,toBase64,windowsApp} from './desktop.js';
+import {matchLocal,setupDesktop,toBase64} from './desktop.js';
 import starter from '../示例/青瓷试衣.mistpack';
 import kksCard from '../示例/KKS_晚霞.png';
 import kkCard from '../示例/KK_青瓷.png';
@@ -8,7 +8,7 @@ import kksMale from '../示例/KKS_默认男性模板.png';
 import {readCard,readCoordinateCard,inventory,slotKey,bodyFields,faceFields,labelFor,suitNames,exportCard,exportCoordinateCard,digest,makerPreview,makerConflicts} from './cards.js';
 import {library,bindings,models,banks,palettes,restore,remember,packageProject,unpackProject,projectFileLimit,coordinates,sessions,saveSession} from './wardrobe.js';
 import {exportVisible} from './mesh-export.js';
-import {assetName,dependencies,projectDependencies,bankKeys,prepareNative,portableIndexedAssets,stageBanks,hasFullStockBank,retainedHair,hasNative,makeNative,nativeKey,renderDefaults,RENDER_STYLES,expressionPresets} from './native.js';
+import {assetName,dependencies,projectDependencies,bankKeys,prepareNative,portableIndexedAssets,stageBanks,retainedHair,hasNative,makeNative,nativeKey,makerStyles,renderDefaults,RENDER_STYLES,expressionPresets} from './native.js';
 import {setupBanks} from './bank-controls.js';
 import {setupMaker} from './maker.js';
 import {makeAtelier,poseNames} from './avatar.js';
@@ -19,6 +19,15 @@ import {attachHandles} from './pose-controls.js';
 import {loadWearable,fit} from './fitting.js';
 
 const $=k=>document.getElementById(k);
+const femaleTemplateParts=[
+  ['hair.parts.0.id',101,6,2],
+  ['hair.parts.1.id',102,36,1],
+  ['coordinates.0.clothes.parts.0.id',105,319,3],
+  ['coordinates.0.clothes.parts.1.id',106,312,31],
+  ['coordinates.0.clothes.parts.6.id',111,16,1],
+  ['coordinates.1.clothes.parts.2.id',107,8,305],
+  ['coordinates.1.clothes.parts.3.id',108,7,305]
+];
 function download(name,bytes,type){
   const url=URL.createObjectURL(new Blob([bytes],{type})),a=document.createElement('a');
   a.href=url;a.download=name.replace(/[\\/:*?"<>|]/g,'_');a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
@@ -58,7 +67,6 @@ export function setupEditor(ctx){
   const {slot,slots,comparing,captureCardFrame,replace,refresh,draw,camera,controls,dispose,viewport,setCharacterExpanded,leaveWalk}=ctx;
   let staleStorage=false,showHandles=false,handles,handlesSuspended=false;
   const bankCacheWarning='已载入本次会话，但本地缓存保存失败，重启后需重新导入';
-  const fullBankPath='原生资源/KKS_全量基础与服发.mistassets 和 KKS_全量配件.mistassets';
   const startupNotes=[];
   const tell=(s,msg,w=false)=>{s.message=msg;s.warn=w;if(s===slot()){$('status').textContent=msg;$('status').classList.toggle('warn',w);}};
   const fail=(s,e)=>tell(s,String(e.message||e),true);
@@ -208,16 +216,52 @@ export function setupEditor(ctx){
       li.classList.toggle('missing',!name&&r.required);li.classList.toggle('optional',!name&&!r.required);
       li.textContent=r.effect?'粒子特效暂不支持渲染：'+r.effect:label[r.kind]+' '+(r.slot+1)+' · '+(name||r.k)+(r.disabled?'（卡内设为隐藏）':name?'':r.required?'（缺资源）':'（缺资源，可选）');return li;}));
   }
+  function missingParts(it){
+    if(!it?.card)return [];
+    const refs=it.nativeInfo?.refs||dependencies(it.card,it.suit);
+    return refs.filter(r=>!r.effect&&(it.nativeInfo?.missing.includes(r.k)||!assetName(r.k)));
+  }
+  function missingReplacements(it,missing){
+    const patch={};
+    if(!it.native)return patch;
+    for(const d of missing){
+      const {k,kind,retained}=d;
+      if(retained||!k.startsWith('base|')||assetName(k))continue;
+      let i=d.slot;
+      if(kind==='acc'){
+        const accIndex=d.materialSlot??d.slot;
+        if(!Number.isInteger(accIndex)||accIndex<0||accIndex>=20)continue;
+        i=accIndex;
+      }
+      const sourceSlot=kind==='sub'?slotKey('wear',0,it.suit):slotKey(kind,i,it.suit);
+      if(it.changes.has(sourceSlot))continue;
+      const cat=Number(k.split('|')[1]);
+      const key=kind==='head'?'face.headId':kind==='sub'?'coordinates.'+it.suit+'.clothes.subPartsId.'+i:
+        makerPart(it,kind,i)+'id';
+      const builtins=makerStyles(cat,it.card.sex,{builtin:true}).filter(row=>assetName(row.key));
+      const preferred=femaleTemplateParts.find(([,category])=>category===cat)?.[3];
+      const safe=row=>!makerConflicts(it.card,{[key]:row.id},it.coordinateCards).length;
+      const row=(it.card.sex===1&&builtins.find(row=>row.id===preferred&&safe(row)))||builtins.find(safe);
+      if(row)patch[key]=row.id;
+    }
+    return patch;
+  }
   function updateNotice(it){
-    const missing=it.nativeInfo?.missing.length||(!it.native&&it.card?dependencies(it.card,it.suit).filter(d=>d.required&&!assetName(d.k)).length:0);
+    const missing=missingParts(it);
     const effects=[...new Set(it.nativeInfo?.effects||[])];
     const messages=effects.map(name=>'粒子特效暂不支持渲染：'+name);
-    if(missing)messages.unshift('缺少 '+missing+' 项部件资源。'+(!windowsApp&&!hasFullStockBank()
-      ?'导入 '+fullBankPath+' 可解锁全部内置 KKS 人物卡和服装。'
-      :'请导入对应素材。'));
+    if(missing.length){
+      const labels=missing.map(({kind,slot:i})=>kind==='head'?'头部':kind==='sub'?'上装':labelFor(it.card.game,kind,i));
+      messages.unshift('缺少部件：'+[...new Set(labels)].join('、')+'。');
+    }
     $('missingNotice').hidden=!messages.length;$('missingText').textContent=messages.join(' ');
-    $('missingImport').hidden=!missing;
+    $('missingImport').hidden=!missing.length;
+    $('missingReplace').hidden=!missing.length||!Object.keys(missingReplacements(it,missing)).length;
   }
+  $('missingReplace').onclick=()=>{
+    const it=slot().current,patch=missingReplacements(it,missingParts(it)),keys=Object.keys(patch);
+    if(keys.length)editMaker(it,patch,true,keys.some(key=>key.startsWith('hair.'))?' 头发更换会同步作用于全部穿搭。':'');
+  };
   function partPane(it){
     for(const group of clothingBars){
       group.hidden=!it.native;
@@ -304,7 +348,7 @@ export function setupEditor(ctx){
     const n=it.nativeInfo;return '原生模型 · '+n.seen.length+' 个部件实例'+(n.missing.length?' · '+n.missing.length+' 项缺少资源':'')+'。'+
       [...new Set(n.effects)].map(name=>' 粒子特效暂不支持渲染：'+name+'。').join('');
   }
-  async function openCard(s,file,rev=++s.version,raw,builtin=false,sourceId){
+  async function openCard(s,file,rev=++s.version,raw,builtin=false,sourceId,{fillFemaleTemplate=false}={}){
     leaveWalk(s);
     if(file.size>180*1024*1024)throw new Error('单张卡超过 180 MB');await ready;
     raw??=new Uint8Array(await file.arrayBuffer());if(rev!==s.version)return;
@@ -319,6 +363,9 @@ export function setupEditor(ctx){
       if(rev!==s.version)return;
       if(builtin&&!sourceId&&!it.native)throw new Error('缺少内置角色的原生模型资源');
       restoreState(it,sessions.get(it.sourceId));it.body(it.values);
+      if(fillFemaleTemplate)for(const [key,cat,original,replacement] of femaleTemplateParts){
+        if(!assetName('base|'+cat+'|'+original))it.makerEdits[key]=replacement;
+      }
       await persist(it.rows,[],[],it.paletteImages);
       if(rev!==s.version)return;
       await dress(it,{detached:true});
@@ -471,7 +518,7 @@ export function setupEditor(ctx){
     }
   }
   for(const [i,tab] of poseTabs.entries())tab.onclick=()=>{
-    poseMode=i;poseFilter='全部';$('poseSearch').value='';
+    poseMode=i;poseFilter='全部';
     for(const [j,b] of poseTabs.entries()){
       b.setAttribute('aria-selected',String(j===i));$(b.getAttribute('aria-controls')).hidden=j!==i;
     }
@@ -653,7 +700,7 @@ export function setupEditor(ctx){
       empty.textContent=query?'没有匹配的套装。':'打开人物卡或导入服装卡。';grid.append(empty);
     }
   }
-  async function editMaker(it,patch,redraw){
+  async function editMaker(it,patch,redraw,note=''){
     const s=slot();
     if(s.current!==it)return;
     try{
@@ -688,9 +735,9 @@ export function setupEditor(ctx){
           await pending;await it.texturesReady?.();
         }catch(e){if(next===it.gearRevision)throw e;return;}
         if(s.current===it&&next===it.gearRevision){
-          const slotChange=keys.some(key=>/\.(type|id|headId)$/.test(key));
+          const slotChange=keys.some(key=>/\.(type|id|headId)$|\.subPartsId\./.test(key));
           if(redraw&&slotChange)wardrobePane();
-          tell(s,renderStatus(it));
+          tell(s,renderStatus(it)+note);
         }
       }
     }catch(e){if(s.current===it)fail(s,e);}
@@ -735,7 +782,8 @@ export function setupEditor(ctx){
   $('newCharacter').onclick=$('newCharacterFromLibrary').onclick=()=>$('newCharacterDialog').showModal();
   for(const [id,bytes] of [['newKKSFemale',kksFemale],['newKKSMale',kksMale]])$(id).onclick=()=>{
     $('newCharacterDialog').close();$('charLibraryDialog').close();
-    const s=slot();openCard(s,new Blob([bytes]),++s.version,bytes,true,'new-'+crypto.randomUUID()).catch(e=>fail(s,e));
+    const s=slot();openCard(s,new Blob([bytes]),++s.version,bytes,true,'new-'+crypto.randomUUID(),
+      {fillFemaleTemplate:id==='newKKSFemale'}).catch(e=>fail(s,e));
   };
   $('closeCharLibrary').onclick=()=>$('charLibraryDialog').close();
   $('charLibSearch').oninput=renderCharLibrary;
@@ -1067,7 +1115,7 @@ export function setupEditor(ctx){
           ...(it.coordinateHair?.get(suit)||[]).map(d=>d.k)];
       }):[];
       const rows=[...used.values()],portable=await portableIndexedAssets([...refs,...rows.flatMap(r=>[r.nativeKey,...(r.subKeys||[])])]);
-      const bytes=packageProject(state,it.card?.original,rows,'mistlight',refs,portable);download(it.title+'.mistpack',bytes,'application/zip');tell(s,'已打包当前角色、姿势、衣柜引用和已关联的单品模型。');
+      const bytes=packageProject(state,it.card?.original,rows,'mistlight',refs,portable);download(it.title+'.mistpack',bytes,'application/zip');tell(s,'已保存角色工程。下次可从「+ 打开 → 打开角色工程」继续编辑。');
     }catch(e){fail(s,e);}
   };
   async function openProject(s,f){

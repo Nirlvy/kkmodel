@@ -19,7 +19,7 @@ function setCharacterExpanded(on){
   const toggle=$('toggleCharacter');
   $('characterCard').hidden=!on;
   toggle.setAttribute('aria-expanded',String(on));
-  toggle.setAttribute('aria-label',on?'折叠角色卡':'展开角色卡');
+  toggle.textContent=on?'收起卡':'展开卡';
 }
 const stage=$('stage'),canvas=$('stageCanvas'),guide=$('guide');
 $('help').onclick=()=>guide.showModal();$('closeHelp').onclick=()=>guide.close();
@@ -99,9 +99,12 @@ function editRender(change){
 }
 function home(){controls.target.set(0,1.16,0);cam.position.set(.10,1.48,4.62);controls.update();}
 function updateWalkButton(){
-  const it=slots[active].current,button=$('walkModeBtn');
-  button.disabled=compare||!canWalk(it);
-  button.title=compare?'请先退出双角色对照':canWalk(it)?'在雾灯海湾小岛漫步':'请先打开支持关节编辑的人物卡';
+  const button=$('walkModeBtn'),available=canWalk(slots[active].current);
+  button.disabled=compare||!available;
+  button.title=compare?$('walkCompareNotice').textContent:
+    available?'在雾灯海湾小岛漫步，退出自动恢复原姿势与镜头':'请先打开支持关节编辑的人物卡';
+  if(compare)button.setAttribute('aria-describedby','walkCompareNotice');
+  else button.removeAttribute('aria-describedby');
 }
 function setWalking(on){
   if(on===!!walk.session)return;
@@ -266,8 +269,12 @@ function refresh(){
   const s=slots[active],it=s.current;refreshRender();
   updateWalkButton();
   $('slotNav').hidden=!compare;
-  $('slotA').setAttribute('aria-pressed',String(active===0));$('slotB').setAttribute('aria-pressed',String(active===1));
-  $('slotB').hidden=!compare;$('tagB').hidden=!compare;stage.classList.toggle('split',compare);
+  for(const [i,name] of ['A','B'].entries()){
+    const button=$('slot'+name);
+    button.setAttribute('aria-pressed',String(active===i));
+    button.textContent=active===i?'正在编辑 '+name:'切换到 '+name;
+  }
+  $('tagB').hidden=!compare;stage.classList.toggle('split',compare);
   stage.dataset.slot=String(active);
   $('compare').setAttribute('aria-pressed',String(compare));$('modelName').textContent=it.title;
   $('tagA').textContent='A / '+slots[0].current.title;$('tagB').textContent='B / '+slots[1].current.title;
@@ -459,7 +466,7 @@ function init(){
     leaveWalk();
     compare=!compare;
     if(compare){
-      setDrawerExpanded(false);
+      if(window.innerWidth<=880)setDrawerExpanded(false);
       const second=slots[1];
       if(second.current.empty&&second.version===0)editor.openKK(second).catch(console.error);
     }else active=0;

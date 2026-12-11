@@ -1,19 +1,19 @@
 雾灯角色工作室 · Windows x64
 
 打开
-单文件版可从 GitHub Releases 单独下载「雾灯角色工作室.html」，用支持 WebGL 2 的 Chrome 或 Edge 打开。Windows 完整版请先解压整个 ZIP，再双击「雾灯工作室.exe」。EXE、app 和 runtime 放在同一目录。桌面版需要 Windows 10/11 x64 和 WebView2 Runtime。启动失败时运行「Windows自检.cmd」，启动日志位于 %LOCALAPPDATA%\MistlightAtelier\startup.log。
+已下载或克隆仓库时，双击 MistlightStudio/雾灯角色工作室.html 即可开始，无需安装原版游戏。想先捏人、摆姿、出图，可下载单文件 MistlightStudio_Standalone.html，用支持 WebGL 2 的 Chrome 或 Edge 打开。想用 1,917 项全量 KKS 部件或读取本机游戏素材，可下载 MistlightStudio_Windows_x64.zip，完整解压后双击「雾灯工作室.exe」。EXE、app 和 runtime 放在同一目录。桌面版需要 Windows 10/11 x64 和 WebView2 Runtime。启动失败时运行「Windows自检.cmd」，启动日志位于 %LOCALAPPDATA%\MistlightAtelier\startup.log。
 
 编辑角色
-默认打开 KKS 晚霞，双角色对照第二槽初次打开 KK 青瓷。角色库支持从 KKS 男女模板新建角色、扫描游戏角色文件夹与导入 PNG 人物卡。可导入服装卡，并在造型页管理衣发与配件。
+默认打开 KKS 晚霞，双角色对照第二槽初次打开 KK 青瓷。用「新建角色」选择 KKS 男女模板。用「+ 打开」读取人物卡 PNG、服装卡 PNG 或扫描游戏角色文件夹。在「换装·造型」管理衣服、发型和配件，在「显示/隐藏」控制部件是否可见。
 用体型和面部页调整 44 项体型、52 项面部参数。着衣模式支持自动、着衣、半脱和全脱。「动作」页包含 210 个 KKS 原版姿势及 288 个 PoseWear 姿势，支持手脚 IK 拖动、镜像和姿势 JSON。
 
 渲染与漫步
 在「渲染」页切换四套 WebGL 2 风格、光照、描边和舞台背景，或保存 2× 透明底截图。
 正式包默认不包含实验性原生 OpenGL 4.6 渲染插件。当前效果不佳，请使用内置 WebGL 2 风格。
-退出双角色对照后，点击顶栏「操作人物」。用 WASD 或方向键移动、Shift 奔跑、空格跳跃、鼠标拖拽转镜头、R 重置位置、Esc 退出。右上角显示雷达小地图与坐标。
+退出双角色对照后，点击顶栏「小岛漫步」。用 WASD 或方向键移动、Shift 奔跑、空格跳跃、鼠标拖拽转镜头、R 重置位置、Esc 退出。右上角显示雷达小地图与坐标。
 
 补素材
-完整版自带 1,917 项 KKS 原版部件。用「导入素材」查看资源包并加载 .mistassets。桌面版可选本机 abdata 或 ZIPMOD，按需提取并缓存。游戏目录只读。素材缓存位于 %LOCALAPPDATA%\MistlightAtelier\Materials。
+abdata 是原版游戏安装目录中的素材文件夹，ZIPMOD 是玩家自制扩展模组包，.mistassets 是本工作室专用离线素材包。手头什么素材包都没有，也可以先用内置款式换装。用「导入素材」加载 .mistassets，桌面版还可选本机 abdata 或 ZIPMOD 按需提取并缓存。缺件提示提供「换用内置款」时，可一次替换当前可补的部件。游戏目录只读。素材缓存位于 %LOCALAPPDATA%\MistlightAtelier\Materials。
 
 保存
-拍卡后可另存 KKS 人物卡 PNG 或服装卡 PNG。「保存角色工程」生成含姿势、体型与素材关联的 .mistpack。「导出当前姿势 GLB」保存定型网格与贴图。卡片、素材和导出文件在本机处理。
+点「存工程」保存含姿势、体型与素材关联的 .mistpack，下次从「+ 打开 → 打开角色工程」继续编辑。在「导出」中选择「给游戏用 · 拍卡保存 PNG」保存 KKS 人物卡或服装卡，或选择「给 3D 软件用 · 当前姿势 GLB」保存带贴图的网格。卡片、素材和导出文件在本机处理。

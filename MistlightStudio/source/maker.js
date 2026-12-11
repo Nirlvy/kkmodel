@@ -17,6 +17,7 @@ export function setupMaker({actor,edit,suits,report,onContextChange}){
   const modes=[['suits','套装'],['wear','服装'],['hair','发型'],['body','身体'],['face','五官'],['acc','配件'],['profile','资料']];
   const tabs=$('wardrobeFilters'),sub=$('wardrobeSubFilters'),controls=$('makerControls'),grid=$('wardrobeGrid'),search=$('wardrobeSearch');
   let mode='suits',wearSlot=0,subpart=-1,hairSlot=0,bodySlot=0,faceSlot=0,eye=0,highlight=0,accSlot=0,adjustment=0;
+  let browseCat,browseContext=[];
   const context=()=>({mode,bodySlot});
   let observer;
   const urls=new Set();
@@ -46,8 +47,8 @@ export function setupMaker({actor,edit,suits,report,onContextChange}){
   function message(text){
     const item=document.createElement('p');item.className='notice';item.textContent=text;grid.append(item);
   }
-  function styleGrid(it,cat,current,choose,{none=false}={}){
-    const query=search.value.trim().toLowerCase(),rows=makerStyles(cat,it.card.sex);
+  function styleGrid(it,cat,current,choose,{none=false,rows=makerStyles(cat,it.card.sex)}={}){
+    const query=search.value.trim().toLowerCase();
     if(none&&!rows.some(row=>row.id===0)){
       const empty=makerStyles(120,it.card.sex).find(row=>row.empty);
       rows.unshift({...empty,id:0,name:'无',available:true,empty:true});
@@ -95,11 +96,12 @@ export function setupMaker({actor,edit,suits,report,onContextChange}){
     search.hidden=mode==='profile';
     search.placeholder=mode==='suits'?'搜索套装与服装卡':'搜索样式';
     search.setAttribute('aria-label',search.placeholder);
+    const it=actor(),nextContext=[it,it.suit,it.coordinateRefs?.[it.suit],accSlot];
+    if(nextContext.some((value,i)=>value!==browseContext[i])){browseContext=nextContext;browseCat=undefined;}
     if(mode==='suits'){suits(grid,search.value.trim().toLowerCase());return;}
-    const it=actor();
     if(!it.card||!it.native&&mode!=='profile'){message('打开已匹配原生部件的人物卡后即可编辑造型。');return;}
-    const preview=makerPreview(it.card,it.makerEdits,it.coordinateCards);
-    const outfit=preview.coordinates.get(it.suit)||preview.card.coordinates[it.suit];
+    const getOutfit=preview=>preview.coordinates.get(it.suit)||preview.card.coordinates[it.suit];
+    const preview=makerPreview(it.card,it.makerEdits,it.coordinateCards),outfit=getOutfit(preview);
     const current={...preview.card,Parameter:preview.card.parameter,coordinates:preview.card.coordinates.slice(),Status:{nipStandRate:it.nipStandRate}};
     current.coordinates[it.suit]=outfit;
     const coord='coordinates.'+it.suit;
@@ -276,22 +278,21 @@ export function setupMaker({actor,edit,suits,report,onContextChange}){
     const root=coord+'.accessories.parts.'+accSlot,part=parts[accSlot];
     if(!part){message('这张卡缺少该配件栏位。');return;}
     const cat=part.type>=121&&part.type<=130?part.type:120;
+    browseCat??=cat;
+    const byCategory=accessories.map((_,i)=>i===0?[]:makerStyles(120+i,it.card.sex).filter(row=>row.available&&!row.empty));
     const bar=block('maker-fields');
     function attach(row,nextCat){
-      const patch={[root+'.type']:nextCat,[root+'.id']:row?.id??0};
-      if(row?.parentKey&&part.parentKey!==undefined)patch[root+'.parentKey']=row.parentKey;
-      if(cat!==nextCat&&row?.defaultColors?.length)for(const [i,col] of row.defaultColors.entries()){
+      const patch={[root+'.type']:nextCat,[root+'.id']:row.id};
+      if(row.parentKey&&part.parentKey!==undefined)patch[root+'.parentKey']=row.parentKey;
+      if(cat!==nextCat&&row.defaultColors?.length)for(const [i,col] of row.defaultColors.entries()){
         if(part.color?.[i])patch[root+'.color.'+i]=col;
       }
       change(patch,true);
     }
-    select(bar,'类别',accessories.map((name,i)=>[120+i,name]),cat,key=>{
-      const type=Number(key),first=makerStyles(type,it.card.sex).find(row=>row.available&&!row.empty);
-      attach(first,first?type:120);
+    select(bar,'类别',accessories.map((name,i)=>[120+i,i?name+' ('+byCategory[i].length+')':name]),browseCat,key=>{
+      browseCat=Number(key);
+      if(browseCat===120)clear();else render();
     });
-    if(cat===120){message('此栏位为空。');return;}
-    const actions=block('row');
-    const empty=parts.findIndex((item,i)=>i<20&&item.type===120);
     function accessoryPatch(index,values){
       const target=coord+'.accessories.parts.'+index,available=parts[index];
       const patch=Object.fromEntries(['type','id','parentKey','hideCategory','noShake'].filter(key=>
@@ -302,39 +303,51 @@ export function setupMaker({actor,edit,suits,report,onContextChange}){
       }
       return patch;
     }
-    const pluginLinked=makerConflicts(it.card,{[root+'.id']:part.id},it.coordinateCards).length>0;
-    const copyBtn=action(actions,'复制到空槽',()=>{
-      if(pluginLinked)return;
-      const patch=accessoryPatch(empty,part);
-      accSlot=empty;change(patch,true);
-    });
-    copyBtn.disabled=empty<0||pluginLinked;
-    if(pluginLinked)copyBtn.title='该配件依赖外部 MOD 插件引用，暂不支持直接跨槽复制';
-    action(actions,'清空此槽',()=>change(accessoryPatch(accSlot,{
-      type:120,id:0,parentKey:'',hideCategory:0,noShake:false,color:[white,white,white,white],
-      addMove:[2,3,[[0,0,0],[0,0,0],[1,1,1],[0,0,0],[0,0,0],[1,1,1]]]
-    }),true));
-    const peer=part.parentKey?.replace(/_([lr])(?=_|$)/gi,(_,side)=>'_'+({l:'r',r:'l',L:'R',R:'L'})[side]);
-    action(actions,'镜像到对侧',()=>{
-      const patch={[root+'.parentKey']:peer};
-      for(const offset of [0,3])for(const [row,axis] of [[offset,0],[offset+1,1],[offset+1,2]]){
-        const key=root+'.addMove.2.'+row+'.'+axis;patch[key]=-liveValue(key);
-      }
-      change(patch,true);
-    }).disabled=!peer||peer===part.parentKey;
-    const fallback=makerStyles(cat,it.card.sex).find(row=>row.id===part.id)?.parentKey;
-    const sockets=[...new Set([part.parentKey,fallback,...(it.makerSockets||[])].filter(Boolean))].sort();
-    if(sockets.length)select(bar,'挂点',sockets.map(key=>[key,key]),part.parentKey,key=>change({[root+'.parentKey']:key}));
-    const colors=block();
-    for(let i=0;i<4;i++)color(colors,'颜色 '+(i+1),root+'.color.'+i);
-    const transform=block('maker-transform');
-    chips(numbered(['调整 01','调整 02']),adjustment,i=>{adjustment=i;},block('row sub'));
-    controls.insertBefore(controls.lastElementChild,transform);
-    for(const [i,[name,min,max,step]] of [['位置',-100,100,.1],['旋转',-360,360,1],['缩放',.01,5,.01]].entries()){
-      const box=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=name;box.append(legend);transform.append(box);
-      for(const [axis,label] of ['X','Y','Z'].entries())range(box,label,root+'.addMove.2.'+(3*adjustment+i)+'.'+axis,{min,max,step});
+    function clear(){
+      browseCat=120;
+      change(accessoryPatch(accSlot,{
+        type:120,id:0,parentKey:'',hideCategory:0,noShake:false,color:[white,white,white,white],
+        addMove:[2,3,[[0,0,0],[0,0,0],[1,1,1],[0,0,0],[0,0,0],[1,1,1]]]
+      }),true);
     }
-    styleGrid(it,cat,part.id,row=>attach(row,cat));
+    if(cat>120){
+      const actions=block('row');
+      const empty=parts.findIndex((item,i)=>i<20&&item.type===120);
+      const pluginLinked=makerConflicts(it.card,{[root+'.id']:part.id},it.coordinateCards).length>0;
+      const copyBtn=action(actions,'复制到空槽',()=>{
+        if(empty<0||pluginLinked)return;
+        const worn=getOutfit(makerPreview(it.card,it.makerEdits,it.coordinateCards)).accessories.parts[accSlot];
+        const patch=accessoryPatch(empty,worn);
+        accSlot=empty;change(patch,true);
+      });
+      copyBtn.disabled=empty<0||pluginLinked;
+      if(pluginLinked)copyBtn.title='该配件依赖外部 MOD 插件引用，暂不支持直接跨槽复制';
+      action(actions,'清空此槽',clear);
+      const peer=part.parentKey?.replace(/_([lr])(?=_|$)/gi,(_,side)=>'_'+({l:'r',r:'l',L:'R',R:'L'})[side]);
+      action(actions,'镜像到对侧',()=>{
+        const patch={[root+'.parentKey']:peer};
+        for(const offset of [0,3])for(const [row,axis] of [[offset,0],[offset+1,1],[offset+1,2]]){
+          const key=root+'.addMove.2.'+row+'.'+axis;patch[key]=-liveValue(key);
+        }
+        change(patch,true);
+      }).disabled=!peer||peer===part.parentKey;
+      const fallback=makerStyles(cat,it.card.sex).find(row=>row.id===part.id)?.parentKey;
+      const sockets=[...new Set([part.parentKey,fallback,...(it.makerSockets||[])].filter(Boolean))].sort();
+      if(sockets.length)select(bar,'挂点',sockets.map(key=>[key,key]),part.parentKey,key=>change({[root+'.parentKey']:key},true));
+      const colors=block();
+      for(let i=0;i<4;i++)color(colors,'颜色 '+(i+1),root+'.color.'+i);
+      const transform=block('maker-transform');
+      chips(numbered(['调整 01','调整 02']),adjustment,i=>{adjustment=i;},block('row sub'));
+      controls.insertBefore(controls.lastElementChild,transform);
+      for(const [i,[name,min,max,step]] of [['位置',-100,100,.1],['旋转',-360,360,1],['缩放',.01,5,.01]].entries()){
+        const box=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=name;box.append(legend);transform.append(box);
+        for(const [axis,label] of ['X','Y','Z'].entries())range(box,label,root+'.addMove.2.'+(3*adjustment+i)+'.'+axis,{min,max,step});
+      }
+    }
+    if(browseCat===120){message('此栏位为空。');return;}
+    const rows=byCategory[browseCat-120];
+    if(!rows.length){message('此分类暂无可用款式'+(cat>120?'，原有佩戴已保留':''));return;}
+    styleGrid(it,browseCat,cat===browseCat?part.id:null,row=>attach(row,browseCat),{rows});
   }
   search.oninput=render;
   return Object.assign(render,{context});

@@ -107,14 +107,24 @@ export function rebuildCatalog(enabledSources){
   activeBanks.splice(0,activeBanks.length,...sources);bank=next;fullStockBank=sources.some(isFullStock);
   return bank;
 }
-export function makerStyles(cat,sex){
-  const db=catalog(),rows=new Map();
-  for(const row of Object.values(db.styles))if(row.cat===cat)rows.set(row.id,row);
+// The embedded legacy pack has meshes but no accessory catalogue metadata.
+const embeddedAccessories={
+  'base|121|8':{parentKey:'a_n_hair_pony',defaultColors:[[.908,.48033,.48033,1],[0,0,0,1],[0,0,0,1],[1,1,1,1]]},
+  'base|123|303':{parentKey:'a_n_earrings_L',defaultColors:[[.601,.92379,1,1],[.94902,.99608,1,1],[1,.98039,.8,1],[1,1,1,1]]},
+  'base|124|1':{parentKey:'a_n_bust_f',defaultColors:[[.32353,.77606,1,1],[.11724,0,1,1],[.5,.5,.5,1],[1,1,1,1]]},
+  'base|124|22':{parentKey:'a_n_neck',defaultColors:[[1,.87018,.52941,1],[.99265,.99265,.99265,1],[.5,.5,.5,1],[1,1,1,1]]},
+  'base|125|300':{parentKey:'a_n_back',defaultColors:[[.8,.8,.8,1],[.54717,.47748,.47748,1],[.36792,.36792,.36792,1],[1,1,1,1]]},
+  'base|128|33':{parentKey:'a_n_wrist_L',defaultColors:[[1,.86148,.63971,1],[1,1,1,1],[.90668,.93295,.94853,1],[1,1,1,1]]}
+};
+export function makerStyles(cat,sex,{builtin=false}={}){
+  const active=catalog(),db=builtin?baseBank:active,rows=new Map();
+  for(const row of Object.values(db.styles||{}))if(row.cat===cat)rows.set(row.id,row);
   const prefix='base|'+cat+'|';
   for(const [key,model] of Object.entries(db.models))if(key.startsWith(prefix)){
     const id=Number(key.slice(prefix.length));
     if(!rows.has(id))rows.set(id,{key,cat,id,name:model.name,empty:model.empty,available:true,
-      defaultColors:model.defaultColors,colorFlags:model.colorFlags});
+      parentKey:model.parentKey??embeddedAccessories[key]?.parentKey,
+      defaultColors:model.defaultColors??embeddedAccessories[key]?.defaultColors,colorFlags:model.colorFlags});
   }
   const legacy=cat===423?'nip':cat===424?'underhair':null;
   if(legacy)for(const [key,model] of Object.entries(db.models)){
@@ -124,6 +134,7 @@ export function makerStyles(cat,sex){
     if(!rows.has(id))rows.set(id,{key,cat,id,name:model.name,available:true});
   }
   return [...rows.values()].filter(row=>row.sex===undefined||row.sex<0||row.sex===sex||cat===105&&row.id<=2)
+    .filter(row=>!builtin||(!row.empty&&db.models[row.key]&&active.models[row.key]?.kind!=='effect'))
     .sort((a,b)=>a.id-b.id);
 }
 export function getThumbURL(row){return row?.source&&row.thumbKey?row.source.getThumbURL(row.thumbKey):Promise.resolve(null);}

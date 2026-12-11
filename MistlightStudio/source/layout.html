@@ -73,10 +73,11 @@ button[aria-pressed=true],button[aria-selected=true],.primary{background:var(--g
 .align-right .popover{left:auto;right:0}
 .floating-left,.floating-right{position:absolute;z-index:4;top:12px;pointer-events:none}
 .floating-left>*,.floating-right>*{pointer-events:auto}
-.floating-left{left:12px;width:214px}
+.floating-left{left:12px;width:214px;z-index:5}
 .floating-right{right:12px;bottom:90px;width:min(406px,calc(100% - 24px));display:flex;flex-direction:column;gap:6px}
 .floating-right>.pillbar{flex:none}
-.round{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:17px;padding:0}
+#slotNav{margin-top:6px;padding:5px;border-radius:12px}
+#walkCompareNotice{font-size:11px}
 .character{margin-top:8px;border-radius:14px;padding:11px}
 .card-strip{display:grid;grid-template-columns:68px 1fr;align-items:center;gap:9px}
 .card-strip img{display:block;width:68px;max-height:100px;object-fit:cover;border-radius:7px}
@@ -187,22 +188,22 @@ dialog p,dialog label,dialog select{margin:6px 0 9px}
   .topbar{height:auto;min-height:44px;flex-wrap:wrap;padding:5px;justify-content:flex-end}
   .topbar .row:first-child{flex:1 1 auto;flex-wrap:wrap}
 }
-@media(max-width:590px){.topbar{gap:3px;overflow:visible}.topbar button,.topbar .pill{font-size:10px;padding:4px 5px}.brand{font-size:13px}.floating-left{left:6px;top:7px;width:100px}.floating-right{right:6px;top:7px;width:calc(100% - 91px)}.pillbar button{font-size:10px}.character{padding:5px}.card-strip{display:block}.card-strip img{width:100%;height:64px;object-fit:contain}.camera button{font-size:10px;padding:4px 5px}.camera input{width:39px}.status{font-size:10px}}
+@media(max-width:590px){.topbar{gap:3px;overflow:visible}.topbar button,.topbar .pill,.floating-left button,.floating-left .pill{font-size:10px;padding:4px 5px}.brand{font-size:13px}.floating-left{left:6px;top:7px;width:100px}.floating-right{right:6px;top:7px;width:calc(100% - 118px)}.pillbar button{font-size:10px}.character{padding:5px}.card-strip{display:block}.card-strip img{width:100%;height:64px;object-fit:contain}.camera button{font-size:10px;padding:4px 5px}.camera input{width:39px}.status{font-size:10px}}
 @media(max-width:420px){.topbar .brand{display:none}.walk-keys>span{display:none}}
 </style>
 
 <div class="win-shell">
 <header class="topbar"><div class="row"><span class="brand">雾灯</span><button id="openCharLibrary" class="primary">角色库</button><button id="newCharacter">新建角色</button><strong id="modelName"></strong>
-<button id="quickSave" title="保存角色工程" aria-label="保存角色工程">↓</button>
+<button id="quickSave" title="保存角色工程">存工程</button>
 <button id="originalBtn" aria-pressed="false" hidden>原卡对照</button><button id="alignBtn" aria-pressed="false" hidden>叠图对齐</button>
-<button id="poseJump">自定义姿势</button><button id="walkModeBtn" aria-pressed="false" disabled>操作人物</button><button id="compare" aria-pressed="false">双角色对照</button></div>
+<button id="poseJump">自定义姿势</button><button id="walkModeBtn" aria-pressed="false" disabled>小岛漫步</button><button id="compare" aria-pressed="false">双角色对照</button></div>
 <div class="row"><button id="renderJump">KK Toon ▾</button><details class="pop align-right"><summary class="pill">导入素材</summary><div class="popover stack"><div class="pop-label">当前目录资源包</div><div id="bankChecklist" class="stack"></div><button id="bankDirBtn">扫描资源文件夹…</button><button id="bankBtn">添加 .mistassets 文件…</button><button id="sourceBtn" hidden>原版 abdata / ZIPMOD</button></div></details>
-<details class="pop align-right"><summary class="pill">导出</summary><div class="popover stack"><button id="saveNative">拍卡与保存…</button><button id="saveProject">保存角色工程</button><button id="saveMesh">导出姿势 GLB</button><button id="shot">保存 2× 透明底画面 PNG</button></div></details><button id="help">说明</button></div></header>
+<details class="pop align-right"><summary class="pill">导出</summary><div class="popover stack"><button id="saveProject">下次接着改 · 保存工程 (.mistpack)</button><button id="saveNative">给游戏用 · 拍卡保存 PNG</button><button id="shot">发图片 · 2× 透明底 PNG</button><button id="saveMesh">给 3D 软件用 · 当前姿势 GLB</button></div></details><button id="help">说明</button></div></header>
 <main class="stage-frame" id="stageFrame">
 <div class="stage" id="stage"><canvas id="stageCanvas" tabindex="0" aria-label="三维人物预览"></canvas><div id="nativeGlOverlay" hidden><img id="nativeGlFrame" alt="原生 OpenGL 4.6 渲染画面"></div><span class="native-badge" id="nativeGlBadge" hidden></span><img id="originalOverlay" alt="人物原卡叠图" hidden><span class="viewtag" id="tagA"></span><span class="viewtag b" id="tagB" hidden></span><div id="webglerr" hidden>三维画面需要 WebGL 2，请检查显卡驱动和硬件加速。</div></div>
 <div id="walkHud" hidden>
 <div class="walk-radar"><strong>雾灯海湾小岛</strong><canvas id="miniMapCanvas" width="176" height="176" role="img" aria-label="雾灯海湾小岛雷达，北朝上"></canvas><p id="walkRegion"></p><output id="walkCoordinates" aria-live="off"></output></div>
-<div class="walk-keys row"><span><kbd>WASD</kbd> / <kbd>方向键</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><button id="walkReset" type="button"><kbd>R</kbd> 重置位置</button><button id="walkExit" type="button"><kbd>Esc</kbd> 退出漫步</button></div>
+<div class="walk-keys row"><span><kbd>WASD</kbd> / <kbd>方向键</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><span>鼠标拖动 旋转镜头</span><button id="walkReset" type="button"><kbd>R</kbd> 重置位置</button><button id="walkExit" type="button"><kbd>Esc</kbd> 退出漫步</button></div>
 <div class="walk-touch">
 <div class="walk-pad" role="group" aria-label="移动方向">
 <button type="button" data-walk-key="KeyW" aria-label="前进">↑</button><button type="button" data-walk-key="KeyA" aria-label="左移">←</button><button type="button" data-walk-key="KeyS" aria-label="后退">↓</button><button type="button" data-walk-key="KeyD" aria-label="右移">→</button>
@@ -211,12 +212,12 @@ dialog p,dialog label,dialog select{margin:6px 0 9px}
 </div>
 </div>
 <aside class="floating-left">
-<div class="row"><details class="pop"><summary class="round glass" aria-label="打开角色与文件">+</summary><div class="popover stack">
+<div class="row"><details class="pop"><summary class="pill glass">+ 打开</summary><div class="popover stack">
 <span class="pop-label">导入与读取</span>
 <button id="cardBtn">打开人物卡 PNG</button><button id="coordBtn">打开服装卡 PNG</button><button id="importDir">扫描游戏 / 角色文件夹</button><button id="openProject">打开角色工程</button><button id="importModel">导入 3D 模型</button>
 </div></details>
-<button id="toggleCharacter" class="round glass" aria-label="折叠角色卡" aria-expanded="true">▤</button>
-<div class="row" id="slotNav" hidden><button id="slotA" aria-pressed="true">A</button><button id="slotB" hidden>B</button></div></div>
+<button id="toggleCharacter" class="pill glass" aria-controls="characterCard" aria-expanded="true">收起卡</button>
+</div><div class="row glass" id="slotNav" hidden><button id="slotA" aria-pressed="true">正在编辑 A</button><button id="slotB" aria-pressed="false">切换到 B</button><small id="walkCompareNotice">请先退出双角色对照后再进入小岛漫步</small></div>
 <div class="glass character" id="characterCard"><div id="cardStrip" class="card-strip" hidden><img id="cardPhoto" alt="人物卡封面"><div><strong id="cardName"></strong><small id="cardInfo"></small></div></div>
 <div id="clothingCard" class="row sub clothing-states" role="group" aria-label="着衣状态" hidden></div>
 <div id="suitBox" class="sub" hidden><div id="suitPills" class="row"></div><select id="suits" hidden aria-label="当前穿搭"></select></div>
@@ -224,12 +225,12 @@ dialog p,dialog label,dialog select{margin:6px 0 9px}
 <img id="originalPair" alt="人物原卡对照" hidden><div id="modelFiles" class="sub" hidden><select id="modelChoice" aria-label="目录中的模型"></select></div></div></aside>
 <aside class="floating-right" aria-label="角色编辑工具">
 <div class="glass pillbar"><button id="toonToggle" aria-pressed="true">Toon · 描边</button><div id="lights"></div><button id="drawerClose" aria-label="折叠编辑抽屉" aria-expanded="true">×</button></div>
-<div class="glass pillbar" id="editorTabs" role="tablist"><button id="tabWardrobe" role="tab" aria-controls="paneWardrobe">造型·换装</button><button id="tabParts" role="tab" aria-controls="paneParts">部件</button><button id="tabBody" role="tab" aria-controls="paneBody">体型</button><button id="tabFace" role="tab" aria-controls="paneFace">面部</button><button id="tabPose" role="tab" aria-controls="panePose">动作</button><button id="tabLook" role="tab" aria-controls="paneLook">渲染</button></div>
+<div class="glass pillbar" id="editorTabs" role="tablist"><button id="tabWardrobe" role="tab" aria-controls="paneWardrobe">换装·造型</button><button id="tabParts" role="tab" aria-controls="paneParts">显示/隐藏</button><button id="tabBody" role="tab" aria-controls="paneBody">体型</button><button id="tabFace" role="tab" aria-controls="paneFace">面部</button><button id="tabPose" role="tab" aria-controls="panePose">动作</button><button id="tabLook" role="tab" aria-controls="paneLook">渲染</button></div>
 <div id="drawer" class="glass drawer">
-<div id="missingNotice" class="notice" hidden><span id="missingText"></span> <button id="missingImport">导入素材</button></div>
+<div id="missingNotice" class="notice" hidden><span id="missingText"></span> <button id="missingImport">导入素材</button> <button id="missingReplace" hidden>换用内置款</button></div>
 <div id="paneWardrobe" role="tabpanel" hidden>
 <div id="wardrobeFilters" class="row sub" aria-label="造型分类"></div>
-<div id="makerSuitActions"><label><input type="checkbox" id="keepHairAcc" checked> 换装保留发型配件</label><div class="row"><button id="coordImport">＋ 导入服装卡</button><button id="coordFolderBtn">文件夹</button><button id="openShelf">备份/旧衣柜管理</button></div></div>
+<div id="makerSuitActions"><label><input type="checkbox" id="keepHairAcc" checked> 换装保留发型配件</label><div class="row"><button id="coordImport">＋ 导入服装卡</button><button id="coordFolderBtn">文件夹</button><button id="openShelf">衣柜备份管理</button></div></div>
 <div id="wardrobeSubFilters" class="row sub sub-filters" aria-label="部位子分类"></div>
 <div id="makerControls"></div><input id="wardrobeSearch" type="search" placeholder="搜索样式" aria-label="搜索样式">
 <div id="wardrobeGrid" class="wardrobe-grid"></div></div>
@@ -243,16 +244,16 @@ dialog p,dialog label,dialog select{margin:6px 0 9px}
 <div class="row" role="tablist" aria-label="姿势库"><button id="pose3DTab" role="tab" aria-selected="true" aria-controls="pose3DPanel">KKS 原版 3D</button><button id="poseWearTab" role="tab" aria-selected="false" aria-controls="poseWearPanel">PoseWear 全量 3D</button></div>
 <input id="poseSearch" type="search" placeholder="搜索姿势" aria-label="搜索姿势">
 <div id="poseFilters" class="row sub sub-filters" aria-label="姿势分类"></div>
+<div class="row sub"><div class="row" id="poseExtras"><button id="handles" aria-pressed="false">拖动手脚 IK</button><button id="mirror">镜像</button><button id="poseSave">保存姿势 JSON</button><button id="poseOpen">导入姿势 JSON</button></div><button id="resetPose">还原自然站姿</button></div>
 <div id="pose3DPanel" role="tabpanel" aria-labelledby="pose3DTab"><div id="kksPoseGrid" class="pose-grid"></div></div>
 <div id="poseWearPanel" role="tabpanel" aria-labelledby="poseWearTab" hidden><div id="poseWearGrid" class="pose-grid"></div><small id="poseWearCredit"></small></div>
-<div class="section"><div id="presets" class="row"></div><div class="row sub" id="poseExtras"><button id="handles" aria-pressed="false">拖动手脚 IK</button><button id="mirror">镜像</button><button id="poseSave">保存姿势 JSON</button><button id="poseOpen">导入姿势 JSON</button></div><label class="lab sub" for="bone">关节 <span id="boneCount"></span></label><input id="boneSearch" type="search" placeholder="搜索骨骼" aria-label="搜索骨骼"><select id="bone" aria-label="关节"></select><div id="axes"></div><button id="resetPose">还原姿势</button></div>
+<div class="section"><div id="presets" class="row"></div><label class="lab sub" for="bone">关节 <span id="boneCount"></span></label><input id="boneSearch" type="search" placeholder="搜索骨骼" aria-label="搜索骨骼"><select id="bone" aria-label="关节"></select><div id="axes"></div></div>
 <div id="motionControls" class="section" hidden><div id="clipRow"><select id="clip" aria-label="模型动作"></select><button id="playClip" class="sub">播放动作</button></div><button id="vmdButton" class="sub">载入 VMD</button></div></div>
 <div id="paneLook" role="tabpanel" hidden><div id="renderStyles" class="row"></div><div id="renderFields" class="sub"></div><div class="row sub"><label><input id="softFace" type="checkbox"> 柔化面部法线</label><label><input id="brows" type="checkbox"> 眉毛透过刘海</label></div>
 <div class="row sub"><span>描边颜色</span><div id="outlineColors" class="row"></div></div>
 <label class="sub" for="lightPad">光照方向</label><div id="lightPad" tabindex="0" role="group" aria-label="二维光照方向，用方向键调节"><i id="lightDot"></i></div>
 <div id="backdrops" class="row sub"><button data-mode="beach">无边际海滩</button><button data-mode="studio">纯色影棚</button><button data-mode="alpha">透明底</button></div>
-<details class="native-plugin sub" id="nativeGlPanel"><summary>插件扩展 · 原生 OpenGL 4.6 渲染器</summary>
-<p class="sub">实验性原生 OpenGL 4.6 渲染插件默认不包含在正式发布包中：当前渲染效果不佳，不建议开启，请优先使用上方 4 套 WebGL 2 渲染风格。</p>
+<details class="native-plugin sub" id="nativeGlPanel"><summary>实验性插件 · 原生 OpenGL 4.6（默认未附带，效果不佳）</summary>
 <label class="row sub"><input id="pluginNativeGl" type="checkbox"> 启用原生渲染插件</label>
 <small id="nativeGlStatus" role="status"></small>
 <div id="nativeGlControls" hidden>
@@ -263,7 +264,7 @@ dialog p,dialog label,dialog select{margin:6px 0 9px}
 <label class="row sub"><input id="nativeGlSSAO" type="checkbox" checked> SSAO 接触阴影</label>
 <div class="row sub"><button id="nativeGlNow">立即渲染</button><button id="nativeGlExport">导出原生高清 PNG</button><button id="nativeGlWindow">独立 GPU 窗口</button></div>
 </div></details></div></div></aside>
-<div class="glass camera row"><button id="faceCamera">面部特写</button><button id="homeCam">正面</button><button id="sideCam">侧面</button><button id="backCam">背面</button><button id="turn" aria-pressed="false">转台</button><label>FOV <input id="fov" type="range" min="18" max="58" value="35" aria-label="视野"><output id="fovValue">35°</output></label><button id="shotQuick">透明底截图</button></div>
+<div class="glass camera row"><button id="faceCamera">面部特写</button><button id="homeCam">正面</button><button id="sideCam">侧面</button><button id="backCam">背面</button><button id="turn" aria-pressed="false">转台</button><label>FOV <input id="fov" type="range" min="18" max="58" value="35" aria-label="视野"><output id="fovValue">35°</output></label><button id="shotQuick" title="直接拍摄透明背景 PNG，无需先切换背景">透明底截图</button></div>
 <div class="glass status" role="status" id="status">正在准备角色…</div>
 </main></div>
 <dialog id="poseWearDetail"><h2 id="poseWearTitle"></h2><p id="poseWearJapanese"></p><div id="poseWearAngles" class="row"></div><img id="poseWearPreview" alt="PoseWear 姿势预览"><p id="poseWearLoading" role="status" hidden>加载中…</p><div class="row"><label><input id="poseWearOnline" type="checkbox"> 查看 PoseWear 在线深度原图</label><a id="poseWearOriginal" target="_blank" rel="noopener noreferrer" hidden>打开原图</a></div><form method="dialog" class="dialog-actions"><button type="button" id="applyPoseWearBoth">同时应用到双角色 A+B</button><button type="button" id="applyPoseWear" class="primary">应用此姿势到角色</button><button>关闭</button></form></dialog>
@@ -273,5 +274,5 @@ dialog p,dialog label,dialog select{margin:6px 0 9px}
 <input type="file" id="bankFile" accept=".mistassets" multiple hidden><input type="file" id="bankFolder" webkitdirectory multiple hidden><input type="file" id="shelfFile" accept=".mistcloset" hidden><input type="file" id="cardFile" accept=".png" hidden><input type="file" id="projectFile" accept=".mistpack,.zip" hidden><input type="file" id="poseFile" accept=".json" hidden><input type="file" id="assetFile" accept=".glb" hidden>
 <dialog id="closet"><h2>我的衣柜</h2><p class="notice" id="shelfStats"></p><label for="shelfSlot">部位</label><select id="shelfSlot"></select><label for="shelfList">已登记的款式与配色</label><select id="shelfList" size="5"></select><p class="notice" id="shelfDetails"></p><div class="row tight"><button id="equip" class="primary">穿到当前角色</button><button id="bindAsset">给这一款配 GLB</button><button id="standaloneAsset">导入独立 GLB 单品</button><button id="clearEquip">恢复本卡该部位</button></div><div class="row tight sub"><button id="downloadAsset">导出本款 GLB</button><button id="backupShelf">导出整个衣柜</button><button id="mergeShelf">合并衣柜备份</button></div><p class="notice" id="shelfStatus" role="status"></p><div class="dialog-actions"><button id="closeShelf">返回编辑室</button></div></dialog><input id="coordFile" type="file" accept=".png" multiple hidden><input id="coordFolder" type="file" webkitdirectory multiple hidden>
 <dialog id="charLibraryDialog"><h2>角色库</h2><div class="row"><input id="charLibSearch" type="search" placeholder="搜索角色名或路径" style="flex:1"><button id="newCharacterFromLibrary">新建角色</button><button id="charLibScan">扫描文件夹…</button><input id="charLibFolder" type="file" webkitdirectory multiple hidden></div><p id="charLibStatus" class="notice" role="status"></p><div id="scannedSection" hidden><div class="part-group-title" id="scannedTitle">已扫描文件夹中的角色卡</div><div id="scannedGrid" class="char-grid"></div></div><div id="builtinSection"><div class="part-group-title">内置角色与工程</div><div id="builtinGrid" class="char-grid"></div></div><p id="charLibEmpty" class="notice" hidden>没有匹配的角色或工程。</p><div class="dialog-actions"><button id="closeCharLibrary" class="primary">关闭</button></div></dialog>
-<dialog id="guide"><h2>雾灯角色工作室</h2><p>用「＋」读取 KK / Sunshine 人物卡、服装卡、GLB 或 PMX。拖动画面旋转，滚轮缩放。体型和面部滑块可另存到人物卡，完整试穿、姿势和渲染设置可存为角色工程。</p><p>缺少原生素材的部件列在「部件」页。Windows 桌面版可登记 abdata 及 ZIPMOD，其他环境可加载 .mistassets 部件包。</p><div class="dialog-actions"><button id="closeHelp" class="primary">返回工作台</button></div></dialog>
+<dialog id="guide"><h2>雾灯角色工作室</h2><p>用「+ 打开」读取 KK / Sunshine 人物卡、服装卡、GLB 或 PMX。拖动画面旋转，滚轮缩放。体型和面部滑块可另存到人物卡，完整试穿、姿势和渲染设置可存为角色工程。</p><p>缺少原生素材的部件列在「显示/隐藏」页。Windows 桌面版可登记 abdata 及 ZIPMOD，其他环境可加载 .mistassets 部件包。</p><div class="dialog-actions"><button id="closeHelp" class="primary">返回工作台</button></div></dialog>
 <script>/* APP_BUNDLE */</script></html>
