@@ -1,0 +1,277 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https://ai-pose-depth-gallery.pages.dev; connect-src 'self' blob: data: http://127.0.0.1:*; worker-src blob:; font-src data:">
+<title>雾灯 · 角色工作室</title><style>
+*{box-sizing:border-box}
+:root{--shell:#d9e3ed;--glass:#f4f9ffd4;--ink:#233545;--muted:#586e82;--edge:#ffffffc2;--line:#64829c2c;--green:#116eb5;color-scheme:light}
+:root[data-mood=warm]{--shell:#ece3da;--glass:#fff8f0d8;--ink:#43342e;--muted:#755e55;--green:#aa4d25}
+:root[data-mood=night]{--shell:#181e2a;--glass:#1d2638e0;--ink:#ebf2fa;--muted:#a4b7ce;--edge:#d3e5fc26;--line:#b9d9ff26;--green:#206e85;color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--shell);color:var(--ink);font:14px/1.42 'Segoe UI','Microsoft YaHei UI',system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+button,.pill{border:1px solid var(--line);background:#fff2;border-radius:999px;padding:5px 10px;font-size:12px;white-space:nowrap}
+button:hover,summary.pill:hover{background:#80afba2e}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #2e9ebd;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button[aria-selected=true],.primary{background:var(--green);color:#fff;border-color:transparent}
+[hidden]{display:none!important}
+.win-shell{display:flex;flex-direction:column;height:100dvh;padding:0 8px 8px;min-height:300px}
+.topbar{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 5px;z-index:8}
+.topbar .row{flex-wrap:nowrap;min-width:0}
+.topbar .row:first-child{flex:1}
+.topbar .row>*{flex-shrink:0}
+.topbar .row #modelName{flex:0 1 auto;min-width:0}
+.topbar details+details{margin-top:0}
+.brand{font-size:16px;white-space:nowrap;font-weight:750;letter-spacing:.06em}
+.brand::before{content:'✦';margin-right:5px;color:#3a8a99}
+#modelName{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:155px}
+.row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.stack{display:grid;gap:6px}
+.sub{margin-top:9px}
+.stage-frame{flex:1;min-height:0;position:relative;border-radius:16px;isolation:isolate;background:#c0dce7;overflow:hidden}
+.stage-frame.checker{background-color:#e7edf1;background-image:repeating-conic-gradient(#cdd8e0 0% 25%,transparent 0% 50%);background-size:24px 24px}
+.stage{position:absolute;inset:0;overflow:hidden}
+#stageCanvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#walkHud{position:absolute;inset:0;z-index:5;pointer-events:none}
+.walk-radar{position:absolute;top:56px;right:12px;width:194px;padding:8px;border:1px solid #d5f7f58c;border-radius:14px;background:#113c50da;color:#f0fcf6;backdrop-filter:blur(15px);box-shadow:0 6px 26px #13324435}
+.walk-radar strong{display:block;margin:1px 2px 6px;font-size:12px;letter-spacing:.08em}
+#miniMapCanvas{display:block;width:176px;height:176px;border-radius:9px}
+#walkRegion{margin:6px 2px 1px;font-size:12px;font-weight:650}
+#walkCoordinates{display:block;margin:0 2px 1px;color:#d5f0ed;font-size:10.5px;text-align:left}
+.walk-keys{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:5px 7px 5px 10px;border-radius:12px;background:#143b4de0;color:#ecfbf7;backdrop-filter:blur(15px);border:1px solid #d5f7f57a;font-size:12px;justify-content:center}
+.walk-keys kbd{font:inherit;font-weight:700;color:#c5f2ed}
+.walk-keys button{pointer-events:auto;background:#e0f3eb;color:#164552;font-size:11px;padding:4px 7px}
+.walk-keys button kbd{color:#163d45;background:#f3fff7;border-radius:3px;padding:0 2px}
+.walking .camera,.walking #characterCard,.walking #toggleCharacter,.walking #originalOverlay,.walking #drawerClose{display:none}
+.walking .floating-right{width:min(194px,calc(100% - 30px));bottom:auto}
+.walking #status{bottom:53px;pointer-events:none}
+.walk-touch{display:none}
+@media(max-height:475px){
+  .walk-radar{top:35px;width:130px;padding:6px}
+  .walk-radar strong{margin:0 0 3px;font-size:10px}
+  #miniMapCanvas{width:min(94px,27dvh);height:auto;margin:auto}
+  #walkRegion{margin:3px 2px 1px;font-size:11px}
+  #walkCoordinates{font-size:9px}
+  .walk-keys{bottom:8px}
+  .walking #status{bottom:46px;max-width:calc(100% - 160px)}
+}
+@media(pointer:coarse){
+  .walk-keys>span{display:none}
+  .walk-touch{display:flex;position:absolute;bottom:50px;inset-inline:12px;justify-content:space-between;align-items:end}
+  .walk-touch button{min-width:40px;height:40px;padding:0 7px;pointer-events:auto;touch-action:none;background:#143b4de8;color:#ecfbf7;border:1px solid #d5f7f57a;font-weight:650}
+  .walk-touch button:active{background:#e0f3eb;color:#164552}
+  .walk-pad{display:grid;grid-template-columns:repeat(3,40px);gap:4px}
+  .walk-pad button:first-child{grid-column:2}
+  .walk-pad button:nth-child(2){grid-column:1}
+  .walking #status{bottom:143px}
+}
+.glass,.popover{background:var(--glass);backdrop-filter:blur(17px) saturate(1.22);border:1px solid var(--edge);box-shadow:0 5px 22px #162b4730}
+.pop{position:relative}
+.pop summary.pill{list-style:none}
+.pop summary::-webkit-details-marker{display:none}
+.popover{position:absolute;left:0;top:calc(100% + 6px);width:max-content;max-width:260px;border-radius:13px;padding:8px;z-index:9}
+.popover button{text-align:left}
+.align-right .popover{left:auto;right:0}
+.floating-left,.floating-right{position:absolute;z-index:4;top:12px;pointer-events:none}
+.floating-left>*,.floating-right>*{pointer-events:auto}
+.floating-left{left:12px;width:214px}
+.floating-right{right:12px;bottom:90px;width:min(406px,calc(100% - 24px));display:flex;flex-direction:column;gap:6px}
+.floating-right>.pillbar{flex:none}
+.round{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:17px;padding:0}
+.character{margin-top:8px;border-radius:14px;padding:11px}
+.card-strip{display:grid;grid-template-columns:68px 1fr;align-items:center;gap:9px}
+.card-strip img{display:block;width:68px;max-height:100px;object-fit:cover;border-radius:7px}
+#cardInfo,#cardName{display:block;overflow-wrap:anywhere}
+#cardInfo{font-size:11px;color:var(--muted)}
+#suitPills button{font-size:11px;padding:4px 7px}
+.pillbar{display:flex;align-items:center;gap:2px;border-radius:999px;padding:3px;min-width:0}
+.pillbar button{flex:1;padding:5px 3px}
+#lights{flex:4;display:flex;gap:2px;flex-wrap:nowrap}
+#drawerClose{flex:0 0 26px}
+.drawer{flex:0 1 auto;min-height:0;border-radius:15px;padding:11px;overflow:auto;scrollbar-width:thin}
+.drawer section+section{margin-top:10px}
+label,summary{font-size:12px}
+small,.notice,.muted,.lab{color:var(--muted)}
+h1,h2,h3,p{margin:0}h2{font-size:15px;margin-bottom:9px}
+details+details,.section+.section{margin-top:9px}
+.section+section{border-top:1px solid var(--line);padding-top:9px}
+input:not([type]),input[type=search],select{min-width:0;background:#ffffff35;border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:100%}
+select option{background:var(--shell)}
+input[type=range]{accent-color:var(--green);min-width:0;width:100%;margin:0}
+input[type=checkbox]{accent-color:var(--green)}
+.range,.bodyline{display:grid;grid-template-columns:105px 1fr 34px;align-items:center;gap:6px;min-height:29px}
+output{font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+.body-grid details{border-top:1px solid var(--line);padding:7px 0}
+.body-grid summary{font-weight:650}
+.camera{position:absolute;z-index:5;bottom:37px;left:50%;transform:translateX(-50%);justify-content:center;border-radius:999px;padding:4px;width:max-content;max-width:calc(100% - 16px)}
+.camera label{display:flex;align-items:center;gap:4px;padding:0 6px}
+.camera input{width:62px}
+.status{position:absolute;z-index:4;bottom:7px;left:12px;padding:4px 9px;border-radius:999px;font-size:11px;max-width:calc(100% - 24px)}
+.warn,.missing{color:#a6492d}:root[data-mood=night] .warn,:root[data-mood=night] .missing{color:#ffb198}
+.viewtag{position:absolute;bottom:79px;left:14px;pointer-events:none;padding:4px 8px;background:var(--glass);border-radius:999px;font-size:11px}
+.viewtag.b{left:calc(50% + 14px)}
+.stage:not(.split) .viewtag{display:none}
+.stage.split::after{content:'';position:absolute;top:0;bottom:0;left:50%;border-left:1px solid #fff9;pointer-events:none}
+#originalOverlay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:44%;max-height:82%;pointer-events:none}
+
+#nativeGlOverlay{position:absolute;inset:0;pointer-events:none;clip-path:inset(0 var(--native-cut,0%) 0 0);overflow:hidden}
+#nativeGlOverlay[data-alpha="true"]{background:repeating-conic-gradient(#cdd8e0 0% 25%,#e7edf1 0% 50%) 0 0/24px 24px}
+#nativeGlFrame{display:block;width:100%;height:100%}
+.native-badge{position:absolute;top:12px;left:50%;transform:translateX(-50%);pointer-events:none;padding:3px 8px;border-radius:9px;background:#1c233ad9;color:#fff;font-size:11px}
+.native-plugin{padding:9px;border:1px solid var(--line);border-radius:10px}
+.native-plugin summary{cursor:pointer;font-weight:600}
+#nativeGlStatus{display:block;overflow-wrap:anywhere;color:var(--muted)}
+.stage.split #originalOverlay{left:25%;max-width:48%}
+.stage.split[data-slot="1"] #originalOverlay{left:75%}
+#originalPair{margin-top:7px;max-width:100%;max-height:44vh;object-fit:contain;border-radius:9px}
+#webglerr{position:absolute;inset:40% 20% auto;padding:14px;background:var(--glass)}
+#lightPad{position:relative;touch-action:none;height:105px;width:100%;border-radius:10px;cursor:crosshair;background:radial-gradient(ellipse at center,#d7f5ff99,#35638460);border:1px solid var(--line)}
+#lightPad::before,#lightPad::after{content:'';position:absolute;background:var(--line);pointer-events:none}
+#lightPad::before{height:1px;left:0;right:0;top:50%}#lightPad::after{width:1px;top:0;bottom:0;left:50%}
+#lightDot{position:absolute;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:#fff4c8;border:2px solid #37647a;pointer-events:none}
+.swatch{width:24px;height:23px;background:var(--sw);border:2px solid var(--edge)}
+.swatch[aria-pressed=true]{background:var(--sw);outline:2px solid var(--green)}
+.wardrobe-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:9px 0}
+.wardrobe-grid>.notice{grid-column:1/-1}
+.wardrobe-grid button{display:flex;flex-direction:column;gap:4px;align-items:stretch;overflow:hidden;white-space:normal;border-radius:9px;padding:4px;text-align:left;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+.wardrobe-grid img,.wardrobe-tile{width:100%;height:69px;display:grid;place-items:center;object-fit:cover;border-radius:5px;background:var(--tile,#86a5b64d);color:#203740}
+.wardrobe-thumb{position:relative;width:100%;height:69px;border-radius:5px;overflow:hidden;background:var(--tile,#86a5b64d)}
+.wardrobe-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.maker-colors,.maker-fields{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}
+.maker-colors label,.maker-fields label{display:flex;align-items:center;gap:5px;font-size:11px;white-space:nowrap}
+.maker-colors input[type=color]{width:29px;height:23px;padding:1px;cursor:pointer}
+.maker-colors .maker-range,.maker-transform .maker-range{display:grid;grid-template-columns:max-content minmax(42px,1fr) 32px;gap:5px;align-items:center;font-size:11px}
+.maker-colors .maker-range{flex:1 0 46%}
+.maker-range input{width:100%;min-width:0}.maker-range output{text-align:right;font-variant-numeric:tabular-nums}
+.maker-transform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.maker-transform fieldset{min-width:0;margin:0;padding:3px 4px;border:1px solid #b7c2c7;border-radius:7px}
+.maker-transform legend{font-size:11px}.maker-transform .maker-range{grid-template-columns:12px minmax(20px,1fr) 27px}
+#wardrobeSubFilters .occupied{box-shadow:inset 0 -2px #3c8a89}
+#makerSuitActions{margin-top:8px}
+.wardrobe-badge{position:absolute;left:3px;bottom:3px;font-size:9px;padding:1px 5px;border-radius:999px;background:#101c28cc;color:#fff;backdrop-filter:blur(4px)}
+.wardrobe-dot{position:absolute;right:4px;top:4px;width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;background:var(--sw,#ccc);box-shadow:0 1px 3px #0005}
+.pop-label{font-size:10px;color:var(--muted);padding:2px 6px}
+.sub-filters button{font-size:11px;padding:3px 8px}
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin:8px 0}
+.char-card{display:flex;flex-direction:column;gap:5px;align-items:stretch;border-radius:11px;padding:6px;text-align:left;white-space:normal;background:#ffffff24}
+.char-card img{width:100%;height:122px;object-fit:cover;border-radius:7px;display:block;background:#86a5b633}
+.char-card strong{font-size:12px;overflow-wrap:anywhere}
+.char-card small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+#charLibraryDialog{width:min(680px,94vw)}
+.part-group-title{font-size:11px;font-weight:700;color:var(--muted);margin:9px 0 3px;letter-spacing:.03em}
+.part-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
+.part-row span{overflow-wrap:anywhere;flex:1}
+#resourceList{list-style:none;padding:0}
+#resourceList li{padding:5px;border-radius:6px;margin-bottom:4px;overflow-wrap:anywhere;font-size:11px}
+#resourceList .missing{background:#e9a17630}
+dialog{width:min(500px,92vw);max-height:85vh;overflow:auto;background:var(--shell);color:var(--ink);border:1px solid var(--edge);border-radius:15px;padding:18px;box-shadow:0 18px 64px #142a2544}
+dialog::backdrop{background:#17273370}
+dialog p,dialog label,dialog select{margin:6px 0 9px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.resource-names{white-space:pre-line;overflow-wrap:anywhere;font-size:12px}
+.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:6px;margin:8px 0}
+.pose-tile{display:grid;align-content:start;gap:5px;min-width:0;padding:5px;border-radius:9px;white-space:normal;text-align:left}
+.pose-tile img{width:100%;aspect-ratio:5/4;object-fit:contain;background:#dce9ef;border-radius:5px}
+.pose-tile small{font-size:10px;overflow-wrap:anywhere}
+#poseWearPreview{display:block;width:100%;height:min(46dvh,390px);object-fit:contain;background:#dce9ef;border-radius:8px;margin-top:8px}
+#poseWearCredit{color:var(--muted)}
+.pose-entry{position:relative;min-width:0}.pose-entry .pose-tile{width:100%;height:100%}
+.pose-angles{position:absolute;top:5px;right:5px;padding:2px 6px;font-size:11px}
+.bank-choice{display:flex;gap:6px;align-items:baseline;white-space:normal;cursor:pointer}
+.bank-choice small{color:var(--muted)}#bankChecklist{max-height:44vh;overflow:auto}
+.card-save-layout{display:grid;grid-template-columns:auto minmax(155px,1fr);gap:16px;align-items:start}
+#cardSavePreview{width:min(252px,39vw,42dvh);aspect-ratio:252/352;object-fit:contain;border-radius:8px;background:#dde4e7}
+@media(max-width:1100px){.topbar #poseJump{display:none}}
+.joint-handle{padding:0;position:absolute;z-index:3;width:20px;height:20px;border:3px solid #fff;background:#35847a;border-radius:50%;transform:translate(-50%,-50%);touch-action:none;cursor:grab;box-shadow:0 1px 5px #173c4088}
+@media(max-width:880px){#modelName,.topbar #poseJump,.topbar #help{display:none}.floating-left{width:min(214px,30%)}.floating-right{width:min(406px,59%)}}
+@media(max-width:760px){
+  .topbar{height:auto;min-height:44px;flex-wrap:wrap;padding:5px;justify-content:flex-end}
+  .topbar .row:first-child{flex:1 1 auto;flex-wrap:wrap}
+}
+@media(max-width:590px){.topbar{gap:3px;overflow:visible}.topbar button,.topbar .pill{font-size:10px;padding:4px 5px}.brand{font-size:13px}.floating-left{left:6px;top:7px;width:100px}.floating-right{right:6px;top:7px;width:calc(100% - 91px)}.pillbar button{font-size:10px}.character{padding:5px}.card-strip{display:block}.card-strip img{width:100%;height:64px;object-fit:contain}.camera button{font-size:10px;padding:4px 5px}.camera input{width:39px}.status{font-size:10px}}
+@media(max-width:420px){.topbar .brand{display:none}.walk-keys>span{display:none}}
+</style>
+
+<div class="win-shell">
+<header class="topbar"><div class="row"><span class="brand">雾灯</span><button id="openCharLibrary" class="primary">角色库</button><button id="newCharacter">新建角色</button><strong id="modelName"></strong>
+<button id="quickSave" title="保存角色工程" aria-label="保存角色工程">↓</button>
+<button id="originalBtn" aria-pressed="false" hidden>原卡对照</button><button id="alignBtn" aria-pressed="false" hidden>叠图对齐</button>
+<button id="poseJump">自定义姿势</button><button id="walkModeBtn" aria-pressed="false" disabled>操作人物</button><button id="compare" aria-pressed="false">双角色对照</button></div>
+<div class="row"><button id="renderJump">KK Toon ▾</button><details class="pop align-right"><summary class="pill">导入素材</summary><div class="popover stack"><div class="pop-label">当前目录资源包</div><div id="bankChecklist" class="stack"></div><button id="bankDirBtn">扫描资源文件夹…</button><button id="bankBtn">添加 .mistassets 文件…</button><button id="sourceBtn" hidden>原版 abdata / ZIPMOD</button></div></details>
+<details class="pop align-right"><summary class="pill">导出</summary><div class="popover stack"><button id="saveNative">拍卡与保存…</button><button id="saveProject">保存角色工程</button><button id="saveMesh">导出姿势 GLB</button><button id="shot">保存 2× 透明底画面 PNG</button></div></details><button id="help">说明</button></div></header>
+<main class="stage-frame" id="stageFrame">
+<div class="stage" id="stage"><canvas id="stageCanvas" tabindex="0" aria-label="三维人物预览"></canvas><div id="nativeGlOverlay" hidden><img id="nativeGlFrame" alt="原生 OpenGL 4.6 渲染画面"></div><span class="native-badge" id="nativeGlBadge" hidden></span><img id="originalOverlay" alt="人物原卡叠图" hidden><span class="viewtag" id="tagA"></span><span class="viewtag b" id="tagB" hidden></span><div id="webglerr" hidden>三维画面需要 WebGL 2，请检查显卡驱动和硬件加速。</div></div>
+<div id="walkHud" hidden>
+<div class="walk-radar"><strong>雾灯海湾小岛</strong><canvas id="miniMapCanvas" width="176" height="176" role="img" aria-label="雾灯海湾小岛雷达，北朝上"></canvas><p id="walkRegion"></p><output id="walkCoordinates" aria-live="off"></output></div>
+<div class="walk-keys row"><span><kbd>WASD</kbd> / <kbd>方向键</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span><span><kbd>空格</kbd> 跳跃</span><button id="walkReset" type="button"><kbd>R</kbd> 重置位置</button><button id="walkExit" type="button"><kbd>Esc</kbd> 退出漫步</button></div>
+<div class="walk-touch">
+<div class="walk-pad" role="group" aria-label="移动方向">
+<button type="button" data-walk-key="KeyW" aria-label="前进">↑</button><button type="button" data-walk-key="KeyA" aria-label="左移">←</button><button type="button" data-walk-key="KeyS" aria-label="后退">↓</button><button type="button" data-walk-key="KeyD" aria-label="右移">→</button>
+</div>
+<div class="row"><button type="button" data-walk-key="ShiftLeft">冲刺</button><button type="button" data-walk-key="Space">跳跃</button></div>
+</div>
+</div>
+<aside class="floating-left">
+<div class="row"><details class="pop"><summary class="round glass" aria-label="打开角色与文件">+</summary><div class="popover stack">
+<span class="pop-label">导入与读取</span>
+<button id="cardBtn">打开人物卡 PNG</button><button id="coordBtn">打开服装卡 PNG</button><button id="importDir">扫描游戏 / 角色文件夹</button><button id="openProject">打开角色工程</button><button id="importModel">导入 3D 模型</button>
+</div></details>
+<button id="toggleCharacter" class="round glass" aria-label="折叠角色卡" aria-expanded="true">▤</button>
+<div class="row" id="slotNav" hidden><button id="slotA" aria-pressed="true">A</button><button id="slotB" hidden>B</button></div></div>
+<div class="glass character" id="characterCard"><div id="cardStrip" class="card-strip" hidden><img id="cardPhoto" alt="人物卡封面"><div><strong id="cardName"></strong><small id="cardInfo"></small></div></div>
+<div id="clothingCard" class="row sub clothing-states" role="group" aria-label="着衣状态" hidden></div>
+<div id="suitBox" class="sub" hidden><div id="suitPills" class="row"></div><select id="suits" hidden aria-label="当前穿搭"></select></div>
+<label id="opacityRow" class="sub" hidden>叠图透明度 <input id="overlayOpacity" type="range" min="10" max="90" value="45"></label>
+<img id="originalPair" alt="人物原卡对照" hidden><div id="modelFiles" class="sub" hidden><select id="modelChoice" aria-label="目录中的模型"></select></div></div></aside>
+<aside class="floating-right" aria-label="角色编辑工具">
+<div class="glass pillbar"><button id="toonToggle" aria-pressed="true">Toon · 描边</button><div id="lights"></div><button id="drawerClose" aria-label="折叠编辑抽屉" aria-expanded="true">×</button></div>
+<div class="glass pillbar" id="editorTabs" role="tablist"><button id="tabWardrobe" role="tab" aria-controls="paneWardrobe">造型·换装</button><button id="tabParts" role="tab" aria-controls="paneParts">部件</button><button id="tabBody" role="tab" aria-controls="paneBody">体型</button><button id="tabFace" role="tab" aria-controls="paneFace">面部</button><button id="tabPose" role="tab" aria-controls="panePose">动作</button><button id="tabLook" role="tab" aria-controls="paneLook">渲染</button></div>
+<div id="drawer" class="glass drawer">
+<div id="missingNotice" class="notice" hidden><span id="missingText"></span> <button id="missingImport">导入素材</button></div>
+<div id="paneWardrobe" role="tabpanel" hidden>
+<div id="wardrobeFilters" class="row sub" aria-label="造型分类"></div>
+<div id="makerSuitActions"><label><input type="checkbox" id="keepHairAcc" checked> 换装保留发型配件</label><div class="row"><button id="coordImport">＋ 导入服装卡</button><button id="coordFolderBtn">文件夹</button><button id="openShelf">备份/旧衣柜管理</button></div></div>
+<div id="wardrobeSubFilters" class="row sub sub-filters" aria-label="部位子分类"></div>
+<div id="makerControls"></div><input id="wardrobeSearch" type="search" placeholder="搜索样式" aria-label="搜索样式">
+<div id="wardrobeGrid" class="wardrobe-grid"></div></div>
+<div id="paneParts" role="tabpanel" hidden><div id="clothingParts" class="row sub clothing-states" role="group" aria-label="着衣状态" hidden></div><button id="clearCoordinate" hidden>恢复人物卡穿搭</button><div id="nativeParts" class="sub"></div><div id="demoOutfitSection" class="section"><div id="demoOutfits" class="row"></div></div>
+<details id="partDetails" hidden><summary>模型部件</summary><div id="parts"></div></details>
+<details id="resourceDetails" class="sub" hidden><summary>部件来源与缺件</summary><ul id="resourceList"></ul><button id="resourceImport">导入素材</button></details></div>
+<div id="paneBody" role="tabpanel"><div id="clothingBody" class="row sub clothing-states" role="group" aria-label="着衣状态" hidden></div><div id="bodySection"><div id="bodyFields" class="body-grid"></div><button id="resetBody">还原卡内值</button></div><p id="noBody" class="notice" hidden>此模型使用自身骨架。</p></div>
+<div id="paneFace" role="tabpanel" hidden><section id="nativeFace"><div id="expressions" class="row"></div><label class="sub"><input id="lookAt" type="checkbox"> 视线跟随镜头</label><div id="expressionFields"></div>
+<details class="sub"><summary>面部骨骼捏脸</summary><div id="faceFields" class="body-grid"></div><button id="resetFace">还原卡内值</button></details></section><div id="morphs" hidden><label for="morphChoice">表情形状</label><select id="morphChoice"></select><label class="range"><span>强度</span><input id="morphAmt" type="range" min="0" max="100"><output id="morphVal">0%</output></label></div><p id="noFace" class="notice" hidden>此角色没有可编辑的表情。</p></div>
+<div id="panePose" role="tabpanel" hidden>
+<div class="row" role="tablist" aria-label="姿势库"><button id="pose3DTab" role="tab" aria-selected="true" aria-controls="pose3DPanel">KKS 原版 3D</button><button id="poseWearTab" role="tab" aria-selected="false" aria-controls="poseWearPanel">PoseWear 全量 3D</button></div>
+<input id="poseSearch" type="search" placeholder="搜索姿势" aria-label="搜索姿势">
+<div id="poseFilters" class="row sub sub-filters" aria-label="姿势分类"></div>
+<div id="pose3DPanel" role="tabpanel" aria-labelledby="pose3DTab"><div id="kksPoseGrid" class="pose-grid"></div></div>
+<div id="poseWearPanel" role="tabpanel" aria-labelledby="poseWearTab" hidden><div id="poseWearGrid" class="pose-grid"></div><small id="poseWearCredit"></small></div>
+<div class="section"><div id="presets" class="row"></div><div class="row sub" id="poseExtras"><button id="handles" aria-pressed="false">拖动手脚 IK</button><button id="mirror">镜像</button><button id="poseSave">保存姿势 JSON</button><button id="poseOpen">导入姿势 JSON</button></div><label class="lab sub" for="bone">关节 <span id="boneCount"></span></label><input id="boneSearch" type="search" placeholder="搜索骨骼" aria-label="搜索骨骼"><select id="bone" aria-label="关节"></select><div id="axes"></div><button id="resetPose">还原姿势</button></div>
+<div id="motionControls" class="section" hidden><div id="clipRow"><select id="clip" aria-label="模型动作"></select><button id="playClip" class="sub">播放动作</button></div><button id="vmdButton" class="sub">载入 VMD</button></div></div>
+<div id="paneLook" role="tabpanel" hidden><div id="renderStyles" class="row"></div><div id="renderFields" class="sub"></div><div class="row sub"><label><input id="softFace" type="checkbox"> 柔化面部法线</label><label><input id="brows" type="checkbox"> 眉毛透过刘海</label></div>
+<div class="row sub"><span>描边颜色</span><div id="outlineColors" class="row"></div></div>
+<label class="sub" for="lightPad">光照方向</label><div id="lightPad" tabindex="0" role="group" aria-label="二维光照方向，用方向键调节"><i id="lightDot"></i></div>
+<div id="backdrops" class="row sub"><button data-mode="beach">无边际海滩</button><button data-mode="studio">纯色影棚</button><button data-mode="alpha">透明底</button></div>
+<details class="native-plugin sub" id="nativeGlPanel"><summary>插件扩展 · 原生 OpenGL 4.6 渲染器</summary>
+<p class="sub">实验性原生 OpenGL 4.6 渲染插件默认不包含在正式发布包中：当前渲染效果不佳，不建议开启，请优先使用上方 4 套 WebGL 2 渲染风格。</p>
+<label class="row sub"><input id="pluginNativeGl" type="checkbox"> 启用原生渲染插件</label>
+<small id="nativeGlStatus" role="status"></small>
+<div id="nativeGlControls" hidden>
+<label class="row sub"><input id="nativeGlLive" type="checkbox"> 舞台原生画质实时同步</label>
+<label class="range"><span>对比分屏：WebGL ⇄ 原生 GL</span><input id="nativeGlSplit" type="range" min="0" max="100" value="100"><output id="nativeGlSplitValue" for="nativeGlSplit">100%</output></label>
+<label class="row sub">阴影质量 <select id="nativeGlShadow"><option value="4k">4K 软阴影</option><option value="2k">2K 标准</option></select></label>
+<label class="range"><span>阴影柔和度</span><input id="nativeGlSoftness" type="range" min="0.5" max="2" step="0.05" value="1"><output id="nativeGlSoftnessValue" for="nativeGlSoftness">1.00</output></label>
+<label class="row sub"><input id="nativeGlSSAO" type="checkbox" checked> SSAO 接触阴影</label>
+<div class="row sub"><button id="nativeGlNow">立即渲染</button><button id="nativeGlExport">导出原生高清 PNG</button><button id="nativeGlWindow">独立 GPU 窗口</button></div>
+</div></details></div></div></aside>
+<div class="glass camera row"><button id="faceCamera">面部特写</button><button id="homeCam">正面</button><button id="sideCam">侧面</button><button id="backCam">背面</button><button id="turn" aria-pressed="false">转台</button><label>FOV <input id="fov" type="range" min="18" max="58" value="35" aria-label="视野"><output id="fovValue">35°</output></label><button id="shotQuick">透明底截图</button></div>
+<div class="glass status" role="status" id="status">正在准备角色…</div>
+</main></div>
+<dialog id="poseWearDetail"><h2 id="poseWearTitle"></h2><p id="poseWearJapanese"></p><div id="poseWearAngles" class="row"></div><img id="poseWearPreview" alt="PoseWear 姿势预览"><p id="poseWearLoading" role="status" hidden>加载中…</p><div class="row"><label><input id="poseWearOnline" type="checkbox"> 查看 PoseWear 在线深度原图</label><a id="poseWearOriginal" target="_blank" rel="noopener noreferrer" hidden>打开原图</a></div><form method="dialog" class="dialog-actions"><button type="button" id="applyPoseWearBoth">同时应用到双角色 A+B</button><button type="button" id="applyPoseWear" class="primary">应用此姿势到角色</button><button>关闭</button></form></dialog>
+<dialog id="newCharacterDialog"><h2>新建角色</h2><div class="stack"><button id="newKKSFemale" class="primary">新建女性角色 (KKS)</button><button id="newKKSMale">新建男性角色 (KKS)</button></div><form method="dialog" class="dialog-actions"><button>取消</button></form></dialog>
+<dialog id="cardSaveDialog"><h2>拍卡与保存</h2><div class="card-save-layout"><img id="cardSavePreview" alt="252 × 352 卡面预览" width="252" height="352"><div class="stack"><label>姓 <input id="cardSaveLast" type="text" maxlength="64"></label><label>名 <input id="cardSaveFirst" type="text" maxlength="64"></label><label><input id="cardSaveFrame" type="checkbox" checked> 附带精致卡片相框</label><button id="cardCapture">拍摄当前 3D 画面</button><button id="cardUseOriginal">沿用原卡封面</button></div></div><p id="cardSaveStatus" role="status"></p><form method="dialog" class="dialog-actions"><button id="saveCoordinatePng" type="button">另存当前套装服装卡 PNG</button><button id="saveCharacterPng" type="button" class="primary">保存人物卡 PNG</button><button>关闭</button></form></dialog>
+<dialog id="sourcesDialog"><h2>导入本机素材</h2><p class="notice">ZIPMOD 会复制到素材库。原版目录按当前人物卡提取所需部件，已提取的部件可离线继续使用。</p><div class="row"><button id="pickMods">选择 ZIPMOD</button><button id="pickBase">选择 abdata 目录</button></div><p id="sourceSelection" class="resource-names"></p><p id="sourceStatus" class="notice" role="status"></p><div class="dialog-actions"><button id="closeSources">关闭</button><button class="primary" id="applySources" disabled>导入并匹配</button></div></dialog><input type="file" id="vmd" accept=".vmd" hidden><input type="file" id="glb" accept=".glb,.gltf,.pmx,.pmd" hidden><input type="file" id="folder" webkitdirectory multiple hidden>
+<input type="file" id="bankFile" accept=".mistassets" multiple hidden><input type="file" id="bankFolder" webkitdirectory multiple hidden><input type="file" id="shelfFile" accept=".mistcloset" hidden><input type="file" id="cardFile" accept=".png" hidden><input type="file" id="projectFile" accept=".mistpack,.zip" hidden><input type="file" id="poseFile" accept=".json" hidden><input type="file" id="assetFile" accept=".glb" hidden>
+<dialog id="closet"><h2>我的衣柜</h2><p class="notice" id="shelfStats"></p><label for="shelfSlot">部位</label><select id="shelfSlot"></select><label for="shelfList">已登记的款式与配色</label><select id="shelfList" size="5"></select><p class="notice" id="shelfDetails"></p><div class="row tight"><button id="equip" class="primary">穿到当前角色</button><button id="bindAsset">给这一款配 GLB</button><button id="standaloneAsset">导入独立 GLB 单品</button><button id="clearEquip">恢复本卡该部位</button></div><div class="row tight sub"><button id="downloadAsset">导出本款 GLB</button><button id="backupShelf">导出整个衣柜</button><button id="mergeShelf">合并衣柜备份</button></div><p class="notice" id="shelfStatus" role="status"></p><div class="dialog-actions"><button id="closeShelf">返回编辑室</button></div></dialog><input id="coordFile" type="file" accept=".png" multiple hidden><input id="coordFolder" type="file" webkitdirectory multiple hidden>
+<dialog id="charLibraryDialog"><h2>角色库</h2><div class="row"><input id="charLibSearch" type="search" placeholder="搜索角色名或路径" style="flex:1"><button id="newCharacterFromLibrary">新建角色</button><button id="charLibScan">扫描文件夹…</button><input id="charLibFolder" type="file" webkitdirectory multiple hidden></div><p id="charLibStatus" class="notice" role="status"></p><div id="scannedSection" hidden><div class="part-group-title" id="scannedTitle">已扫描文件夹中的角色卡</div><div id="scannedGrid" class="char-grid"></div></div><div id="builtinSection"><div class="part-group-title">内置角色与工程</div><div id="builtinGrid" class="char-grid"></div></div><p id="charLibEmpty" class="notice" hidden>没有匹配的角色或工程。</p><div class="dialog-actions"><button id="closeCharLibrary" class="primary">关闭</button></div></dialog>
+<dialog id="guide"><h2>雾灯角色工作室</h2><p>用「＋」读取 KK / Sunshine 人物卡、服装卡、GLB 或 PMX。拖动画面旋转，滚轮缩放。体型和面部滑块可另存到人物卡，完整试穿、姿势和渲染设置可存为角色工程。</p><p>缺少原生素材的部件列在「部件」页。Windows 桌面版可登记 abdata 及 ZIPMOD，其他环境可加载 .mistassets 部件包。</p><div class="dialog-actions"><button id="closeHelp" class="primary">返回工作台</button></div></dialog>
+<script>/* APP_BUNDLE */</script></html>

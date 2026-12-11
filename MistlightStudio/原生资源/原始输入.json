@@ -1,0 +1,99 @@
+{
+  "cards": {
+    "KKS_晚霞.png": "31c8ff7b73fd5121c73ce3be169011b3824b2918aed82278d70b999e4764062d",
+    "KK_青瓷.png": "a40c79c4a197c52b93fceb3aad47dc96180806e9b89d793d8e359cd969812470"
+  },
+  "abdata_source": "コイカツ キャラメイク体験版 Ver3.1",
+  "mods": [
+    {
+      "guid": "headmod",
+      "name": "headmod",
+      "version": "v4",
+      "sha256": "d6952a12dd004aa079e40718f4c4ad89a7179833012002ae8abb637c7207c1fd"
+    },
+    {
+      "guid": "com.gf.acc",
+      "name": "GF mods",
+      "version": "3.2",
+      "sha256": "25cd13cee5734fd42b0bb3b15f9a005023b4705d7a59cdccfb5a408de9571a35"
+    },
+    {
+      "guid": "ds27.project_diva_clothes_mod",
+      "name": "Project DIVA Clothes",
+      "version": "1.2",
+      "sha256": "77717244bf267c0157cd311b84e11bc914bdef18adbd26009b6ca333e13eee8d"
+    },
+    {
+      "guid": "xne_saitoset",
+      "name": "saitoset",
+      "version": "1.0",
+      "sha256": "f52505c8017b21bd90eaa974897a70c70a3e5d63dc1fe988ee4161dd47b2154b"
+    },
+    {
+      "guid": "nashi.top",
+      "name": "Top",
+      "version": "2.1",
+      "sha256": "2f4388d14fd67eefb895aca36a3e6b9fb9d05eddc5845e6901e9d75f2bba9d68"
+    },
+    {
+      "guid": "sailor alt",
+      "name": "Sailor Alt",
+      "version": "1.0",
+      "sha256": "ef83f9a50045f407e2915975374e7e578d27be76f9fe87ba737c036589708dec"
+    },
+    {
+      "guid": "sage.shimakaze",
+      "name": "Shimakaze",
+      "version": "1",
+      "sha256": "932b45108a5df1e58c5e22add1352ca13c087c454fa6db4aed7ca96bd4de3226"
+    },
+    {
+      "guid": "nashi.mizugi",
+      "name": "Mizugi",
+      "version": "4.1",
+      "sha256": "fb81152b961584768dec8baf36565990045e311a6371b4a27bcd35d4943d0b00"
+    },
+    {
+      "guid": "nashi.mizugilo",
+      "name": "Mizugi Lo",
+      "version": "1.0",
+      "sha256": "c2605bc2fb630bf3dda6465c11450f53ffeccbe1080b22b51824f8fa911d1d99"
+    },
+    {
+      "guid": "moderchan.charamakersupportmod",
+      "name": "Charamaker Support MOD",
+      "version": "1.1",
+      "sha256": "db537650e95093e475b7986482278ac4ab7519e05dfd8f1dfd4a5923a3b5475c"
+    },
+    {
+      "guid": "teadrinkingintensifies.pyraaccessories",
+      "name": "Pyra Accessories",
+      "version": "1.0",
+      "sha256": "9690a7602ae45445aefd03d5ae4e0c44b561969d1a61b441471c7cab87806a04"
+    },
+    {
+      "guid": "yamadamod.nohairb",
+      "name": "nohairB",
+      "version": "8.1",
+      "sha256": "803e297f971d2ad5887088eb881cdee8e6733058a2893bb684715b61d2739bdb"
+    },
+    {
+      "guid": "com.roy12.sexypackb",
+      "name": "Sexy Schoolgirl Pack B",
+      "version": "1.1",
+      "sha256": "13db6fb783499f43da0c32f6a07e17dccffce0723715ea226a34db72a9e8caba"
+    },
+    {
+      "guid": "com.roy12.sexypackc",
+      "name": "Sexy Schoolgirl Pack C",
+      "version": "1.0",
+      "sha256": "e114b6ed76f1859c69072e4ad1fb1824297f847ab08b30c045a4b0d2157a84cf"
+    },
+    {
+      "guid": "com.ss.linesocks",
+      "name": "LineSocks",
+      "version": "1.0",
+      "sha256": "6aae378e559940ea48341809e149690a52e4cf70f3c50ff66e1eaadff06978d3"
+    }
+  ]
+}

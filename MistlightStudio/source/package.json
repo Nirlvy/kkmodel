@@ -1,0 +1,16 @@
+{
+  "name": "mistlight-character-atelier",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "three": "0.169.0",
+    "@msgpack/msgpack": "3.1.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2"
+  }
+}

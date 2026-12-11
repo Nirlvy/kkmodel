@@ -1,0 +1,8 @@
+{
+  "id": "native-gl",
+  "name": "原生 OpenGL 4.6 渲染器",
+  "version": "1.0.0",
+  "defaultEnabled": false,
+  "entry": "renderer.py",
+  "bridge": "bridge.py"
+}

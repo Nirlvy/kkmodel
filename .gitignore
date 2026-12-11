@@ -1,0 +1,28 @@
+# Build outputs & portable release archives
+MistlightStudio/dist/
+MistlightStudio/runtime/
+**/__pycache__/
+*.pyc
+*.pyo
+*.log
+
+# Node dependencies
+MistlightStudio/source/node_modules/
+node_modules/
+
+# Locally restored or generated asset banks
+MistlightStudio/原生资源/*.mistassets
+MistlightStudio/原生资源/人物部件.mistassets
+
+# Offline Windows runtime binaries & wheels (keep sha256.json & license metadata)
+MistlightStudio/vendor/*.exe
+MistlightStudio/vendor/*.zip
+MistlightStudio/vendor/*.tgz
+MistlightStudio/vendor/wheels/
+
+# Local acceptance and render prototype files
+MistlightStudio/验收/
+MistlightStudio/.mistlight-verify-*/
+native_render_proto/
+.DS_Store
+Thumbs.db

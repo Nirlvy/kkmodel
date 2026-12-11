@@ -1,0 +1,31 @@
+雾灯 0.5 内置原生资源
+
+默认示例为 KKS 晚霞和 KK 青瓷。基础部件来自恋活角色制作体验版 Ver 3.1 与本机 Koikatu Sunshine abdata。全量索引包提供 KKS 原版部件。
+下列作者和版本取自已烘焙部件的 MOD manifest。MOD 原包和游戏需从各自来源取得。
+公开 MOD 索引：https://sideload.betterrepack.com/download/KKEC/
+体验版档案：https://dl.betterrepack.com/BetterRepackUpdate/Koikatsu/trial/
+
+资源库记录
+base · Koikatu character maker trial · ILLUSION · Ver 3.1 · https://dl.betterrepack.com/BetterRepackUpdate/Koikatsu/trial/
+headmod · headmod · minih · v4 · minih: https://www.pixiv.net/member.php?id=25329937
+stinger722: http://eroigame.net
+
+com.gf.acc · GF mods · GF · 3.2 · https://u.pcloud.link/publink/show?code=kZDmLxkZj9jW9jL6OPBIr2MvJAakJLuHDyOX
+ds27.project_diva_clothes_mod · Project DIVA Clothes · DarkSoldier27 · 1.2 · https://www.patreon.com/darksoldier27
+xne_saitoset · saitoset · xne · 1.0
+nashi.top · Top · nashi · 2.1 · https://ux.getuploader.com/nashioisi/
+sailor alt · Sailor Alt · oyd · 1.0
+sage.shimakaze · Shimakaze · sage · 1 · 2chan
+nashi.mizugi · Mizugi · nashi · 4.1 · https://ux.getuploader.com/nashioisi/
+nashi.mizugilo · Mizugi Lo · nashi · 1.0 · https://ux.getuploader.com/nashioisi/
+moderchan.charamakersupportmod · Charamaker Support MOD · moderchan · 1.1 · https://ux.getuploader.com/illusion_mod_share/
+teadrinkingintensifies.pyraaccessories · Pyra Accessories · TeaDrinkingIntensifies · 1.0
+yamadamod.nohairb · nohairB · yamadamod · 8.1 · https://ux.getuploader.com/yamadamod/
+com.roy12.sexypackb · Sexy Schoolgirl Pack B · Roy12 · 1.1 · https://roy12mods.com/wp/
+com.roy12.sexypackc · Sexy Schoolgirl Pack C · roy12 · 1.0 · http://roy12mods.com/
+com.ss.linesocks · LineSocks · Dam · 1.0
+
+根据文件内容及对应模型编号进行匹配。相同资源可能在七套穿搭中复用。
+姿势参考：https://posewear.pages.dev/
+材质字段参考：https://github.com/IllusionMods/KK_Plugins/tree/master/src/MaterialEditor.Core
+测试样卡：https://github.com/great-majority/KoikatuCharaLoader/tree/master/data/chara
